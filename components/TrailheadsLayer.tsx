@@ -5,6 +5,7 @@ import { Marker, Tooltip } from "react-leaflet";
 import L from "leaflet";
 import trailheads from "../data/trailheads.json";
 import type { Trip } from "../data/trips";
+import { trailProfilesByName, type TrailProfile } from "../data/trailProfiles";
 
 export const TRAIL_ACTIVITY_OPTIONS = [
   "Hiking",
@@ -47,6 +48,7 @@ type Props = {
   selectedActivities: TrailActivity[];
   curatedTrips: Trip[];
   onSelectTrip: (trip: Trip) => void;
+  onSelectTrails: (profiles: TrailProfile[]) => void;
 };
 
 const locations = trailheads as RecreationLocation[];
@@ -218,8 +220,11 @@ function CuratedTrailTooltip({ trip }: { trip: Trip }) {
 
 // Tooltip for USFS recreation locations.
 function RecreationTooltip({ point }: { point: RecreationLocation }) {
-  const locationName =
-    point.locations?.[0] || "Recreation access point";
+  // The marker's location label identifies the access point; the records
+  // listed below are the trails associated with that point.
+  const locationName = (point.locations?.[0] || "Recreation access point")
+    .replace(/^at\s+/i, "")
+    .trim();
 
   const trailNames = point.trails
     .map((trail) => trail.name)
@@ -249,25 +254,20 @@ function RecreationTooltip({ point }: { point: RecreationLocation }) {
         </div>
 
         <div className="trail-card__heading">
-          <div className="trail-card__eyebrow">
-            RECREATION OPPORTUNITY
-          </div>
-
-          <div className="trail-card__title">
-            {locationName}
-          </div>
+          <div className="trail-card__eyebrow">TRAILHEAD</div>
+          <div className="trail-card__title">{locationName}</div>
         </div>
       </div>
 
-      <div className="trail-card__divider" />
-
-      <div className="trail-card__description">
-        {summary}
-      </div>
-
-      <div className="trail-card__footer">
-        EXPLORE NEW MEXICO
-      </div>
+      {summary && (
+        <>
+          <div className="trail-card__divider" />
+          <div className="trail-card__eyebrow trail-card__trails-label">
+            {trailNames.length > 0 ? "TRAILS FROM HERE" : "ACTIVITIES"}
+          </div>
+          <div className="trail-card__description">{summary}</div>
+        </>
+      )}
     </div>
   );
 }
@@ -276,6 +276,7 @@ export default function TrailheadsLayer({
   selectedActivities,
   curatedTrips,
   onSelectTrip,
+  onSelectTrails,
 }: Props) {
   // Curated trails appear whenever Hiking is selected.
   const visibleCuratedTrips = selectedActivities.includes("Hiking")
@@ -320,6 +321,14 @@ export default function TrailheadsLayer({
           key={`usfs-${point.id}`}
           position={[point.lat, point.lng]}
           icon={makeActivityIcon(point.activities)}
+          eventHandlers={{
+            click: () => {
+              const profiles = point.trails
+                .map((trail) => trailProfilesByName[trail.name])
+                .filter((profile): profile is TrailProfile => Boolean(profile));
+              if (profiles.length > 0) onSelectTrails(profiles);
+            },
+          }}
         >
           <Tooltip
             direction="top"

@@ -18,6 +18,8 @@ import L from "leaflet"
 import { trips, Trip } from "../data/trips"
 
 import ElevationChart from "./ElevationChart"
+import TrailProfilePanel from "./TrailProfilePanel"
+import type { TrailProfile } from "../data/trailProfiles"
 import TrailheadsLayer, {
   TRAIL_ACTIVITY_OPTIONS,
   ACTIVITY_STYLES,
@@ -41,6 +43,12 @@ const photoIcon = new L.Icon({
 export default function HikeMap() {
   const [selectedTrip, setSelectedTrip] =
     useState<Trip | null>(null)
+
+  const [selectedUsfsProfiles, setSelectedUsfsProfiles] =
+    useState<TrailProfile[] | null>(null)
+
+  const [selectedUsfsTrailName, setSelectedUsfsTrailName] =
+    useState<string>("")
 
   const [showRecreation, setShowRecreation] = useState(true)
 
@@ -143,6 +151,18 @@ const [elevationData, setElevationData] =
   />
 )}
         </div>
+      )}
+
+      {selectedUsfsProfiles && selectedUsfsProfiles.length > 0 && (
+        <TrailProfilePanel
+          profiles={selectedUsfsProfiles}
+          selectedName={selectedUsfsTrailName}
+          onSelectName={setSelectedUsfsTrailName}
+          onClose={() => {
+            setSelectedUsfsProfiles(null)
+            setSelectedUsfsTrailName("")
+          }}
+        />
       )}
 
 {/* Unified Recreation Opportunities control */}
@@ -436,7 +456,17 @@ const [elevationData, setElevationData] =
           <TrailheadsLayer
             selectedActivities={selectedActivities}
             curatedTrips={trips}
-            onSelectTrip={setSelectedTrip}
+            onSelectTrip={(trip) => {
+              setSelectedUsfsProfiles(null)
+              setSelectedUsfsTrailName("")
+              setSelectedTrip(trip)
+            }}
+            onSelectTrails={(profiles) => {
+              setSelectedTrip(null)
+              setElevationData([])
+              setSelectedUsfsProfiles(profiles)
+              setSelectedUsfsTrailName(profiles[0]?.name ?? "")
+            }}
           />
         )}
 

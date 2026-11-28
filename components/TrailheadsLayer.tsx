@@ -398,15 +398,17 @@ export default function TrailheadsLayer({
     // which filters the visitor selected. Treat unclassified trailheads as
     // Hiking access by default: this is the conservative baseline for a
     // trailhead, and ensures they participate in the same filter logic.
-    const activities: string[] = point.activities?.length
-  ? point.activities
-  : ["Hiking"];
+    const activities: TrailActivity[] = point.activities?.length
+      ? point.activities
+      : ["Hiking"];
 
-return activities.some((activity) =>
-  selectedActivities.some((selected) => selected === activity)
-);
+    return activities.some((activity) =>
+      selectedActivities.includes(activity)
+    );
+  });
 
   return (
+
     <>
       {/* Curated hiking trails */}
       {visibleCuratedTrips.map((trip) => (

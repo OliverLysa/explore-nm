@@ -54,7 +54,7 @@ function matchesTrail(selectedName: string, feature: TrailProperties): boolean {
 export default function ForestServiceTrailsLayer({ selectedTrailNames, onSelectTrail }: Props) {
   const [data, setData] = useState<TrailCollection | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [hoveredTrail, setHoveredTrail] = useState<string | null>(null);
+  const [hoveredTrailCN, setHoveredTrailCN] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,34 +75,40 @@ export default function ForestServiceTrailsLayer({ selectedTrailNames, onSelectT
   const style = useCallback((feature?: TrailFeature) => {
     const props = feature?.properties;
     const selected = Boolean(props && selectedTrailNames.some((name) => matchesTrail(name, props)));
-    const hovered = Boolean(props && hoveredTrail && matchesTrail(hoveredTrail, props));
+    const hovered = Boolean(props?.trail_cn && String(props.trail_cn) === hoveredTrailCN);
     return {
       color: selected ? "#D96B3B" : hovered ? "#E8A34D" : "#527C6A",
       weight: selected ? 6 : hovered ? 5 : 2.4,
       opacity: selected || hovered ? 1 : 0.82,
       lineCap: "round" as const,
       lineJoin: "round" as const,
-      interactive: false,
+      interactive: true,
+      bubblingMouseEvents: false,
     };
-  }, [selectedTrailNames, hoveredTrail]);
+  }, [selectedTrailNames, hoveredTrailCN]);
 
   // A separate transparent-but-detectable stroke sits over each route. Its 16px
   // width makes hover and click practical without changing the visible line width.
   const hitStyle = useMemo(() => ({
     color: "#527C6A",
     weight: 16,
-    opacity: 0.06,
+    opacity: 0.001,
     fill: false,
     lineCap: "round" as const,
     lineJoin: "round" as const,
     interactive: true,
   }), []);
 
-  const onEachHitFeature = useCallback((feature: TrailFeature, layer: L.Layer) => {
+  const onEachTrailFeature = useCallback((feature: TrailFeature, layer: L.Layer) => {
     const name = feature.properties?.trail_name || "Unnamed trail";
+    const trailCN = String(feature.properties?.trail_cn ?? "");
     layer.on({
-      mouseover: () => setHoveredTrail(name),
-      mouseout: () => setHoveredTrail((current) => current === name ? null : current),
+      mouseover: () => {
+        if (trailCN) setHoveredTrailCN(trailCN);
+      },
+      mouseout: () => {
+        setHoveredTrailCN((current) => current === trailCN ? null : current);
+      },
       click: (event: L.LeafletMouseEvent) => {
         L.DomEvent.stopPropagation(event);
         onSelectTrail(name);
@@ -113,8 +119,8 @@ export default function ForestServiceTrailsLayer({ selectedTrailNames, onSelectT
   if (loadError || !data) return null;
   return (
     <>
-      <GeoJSON data={data} style={style} />
-      <GeoJSON data={data} style={hitStyle} onEachFeature={onEachHitFeature} />
+      <GeoJSON data={data} style={style} onEachFeature={onEachTrailFeature} />
+      <GeoJSON data={data} style={hitStyle} onEachFeature={onEachTrailFeature} />
     </>
   );
 }

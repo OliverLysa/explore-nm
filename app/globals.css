@@ -152,3 +152,176 @@ body {
   height: 25px;
 }
 
+
+/* Forest Service trail geometry popups */
+.usfs-trail-popup {
+  min-width: 190px;
+  color: #24352d;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.usfs-trail-popup__eyebrow {
+  margin-bottom: 4px;
+  color: #8a6449;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+}
+
+.usfs-trail-popup h3 {
+  margin: 0 0 8px;
+  color: #183d32;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.usfs-trail-popup__tag {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #f5e9df;
+  color: #8c4c30;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.usfs-trail-popup__muted {
+  margin-top: 8px;
+  color: #68756d;
+  font-size: 10px;
+}
+
+
+/* Interactive trail links inside the recreation hover card and popup. */
+.trail-card__trail-list { display: grid; gap: 6px; }
+.trail-card__trail-link { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #d9e1da; border-radius: 9px; background: #fffdf8; color: #315849; padding: 7px 9px; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.trail-card__trail-link:hover, .trail-card__trail-link:focus-visible { background: #eaf1eb; border-color: #527c6a; outline: none; }
+.trail-popup__trail-link { border: 0; background: transparent; color: #315849; font: inherit; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.trail-popup__trail-link:hover, .trail-popup__trail-link:focus-visible { color: #b65332; }
+.leaflet-tooltip.custom-tooltip { pointer-events: auto; }
+
+/* Full recreation/trail information panel, restored as a right-side map overlay. */
+.recreation-panel {
+  position: absolute;
+  z-index: 1400;
+  top: 142px;
+  right: 20px;
+  bottom: 20px;
+  width: min(480px, calc(100vw - 40px));
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 24px 26px 28px;
+  border-radius: 22px;
+  background: #fffdf8;
+  color: #24352d;
+  box-shadow: 0 8px 34px rgb(28 39 31 / 22%);
+  font-family: Arial, Helvetica, sans-serif;
+}
+.recreation-panel__close {
+  position: sticky;
+  float: right;
+  top: 0;
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  margin: 0 0 8px 14px;
+  border: 0;
+  border-radius: 15px;
+  background: #eef0e9;
+  color: #315849;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+}
+.recreation-panel__eyebrow {
+  margin: 5px 68px 12px 0;
+  color: #a65335;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.recreation-panel h2 {
+  margin: 0 64px 10px 0;
+  color: #183d32;
+  font-size: clamp(24px, 2vw, 30px);
+  font-weight: 500;
+  letter-spacing: -0.8px;
+  line-height: 1.2;
+}
+.recreation-panel__subheading {
+  color: #68766d;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.recreation-panel__trail-picker {
+  margin: 18px 0 0;
+  padding: 16px 0 15px;
+  border-top: 1px solid #deded4;
+  border-bottom: 1px solid #deded4;
+}
+.recreation-panel__picker-label {
+  margin-bottom: 11px;
+  color: #68766d;
+  font-size: 14px;
+}
+.recreation-panel__pills { display: flex; flex-wrap: wrap; gap: 10px; }
+.recreation-panel__pill {
+  border: 2px solid #d8ded6;
+  border-radius: 28px;
+  padding: 9px 13px;
+  background: #fff;
+  color: #315849;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.recreation-panel__pill.is-active { border-color: #315849; background: #315849; color: #fff; }
+.recreation-panel__section {
+  padding: 18px 0 16px;
+  border-bottom: 1px solid #deded4;
+}
+.recreation-panel__section h3 {
+  margin: 0 0 21px;
+  color: #315849;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.recreation-panel__field { margin: 0 0 20px; }
+.recreation-panel__field:last-child { margin-bottom: 0; }
+.recreation-panel__label {
+  margin-bottom: 8px;
+  color: #68766d;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 1px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.recreation-panel__value {
+  color: #26382f;
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+.recreation-panel__source {
+  display: inline-block;
+  margin-top: 22px;
+  color: #315849;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .recreation-panel { top: 100px; right: 10px; bottom: 10px; width: calc(100vw - 20px); padding: 22px 20px 28px; border-radius: 20px; }
+  .recreation-panel__eyebrow { font-size: 11px; letter-spacing: 1.2px; }
+  .recreation-panel__subheading { font-size: 15px; }
+  .recreation-panel__value { font-size: 16px; }
+}

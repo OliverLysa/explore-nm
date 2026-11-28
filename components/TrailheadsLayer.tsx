@@ -1,11 +1,12 @@
 
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { Marker, Tooltip } from "react-leaflet";
 import L from "leaflet";
 import trailheads from "../data/trailheads.json";
 import type { Trip } from "../data/trips";
-import { trailProfilesByName, type TrailProfile } from "../data/trailProfiles";
+import type { RecreationLocationDetail } from "./RecreationDetailPanel";
 
 export const TRAIL_ACTIVITY_OPTIONS = [
   "Hiking",
@@ -42,13 +43,32 @@ type RecreationLocation = {
   locations: string[];
   activities: TrailActivity[];
   trails: TrailRecord[];
+  forest?: string;
+  site_cn?: string;
+  site_type?: string;
+  site_description?: string;
+  source_url?: string;
+  site_status?: string;
+  status_reason?: string;
+  directions?: string;
+  important_info?: string;
+  restrictions?: string;
+  fee_description?: string;
+  operational_hours?: string;
+  open_season?: string;
+  water_availability?: string;
+  restroom_availability?: string;
+  operated_by?: string;
+  closest_towns?: string;
+  site_name?: string;
 };
 
 type Props = {
   selectedActivities: TrailActivity[];
   curatedTrips: Trip[];
   onSelectTrip: (trip: Trip) => void;
-  onSelectTrails: (profiles: TrailProfile[]) => void;
+  onSelectLocation: (point: RecreationLocationDetail, trailName?: string) => void;
+  onHoverTrails?: (names: string[]) => void;
 };
 
 const locations = trailheads as RecreationLocation[];
@@ -218,15 +238,13 @@ function CuratedTrailTooltip({ trip }: { trip: Trip }) {
   );
 }
 
-// Tooltip for USFS recreation locations.
-function RecreationTooltip({ point }: { point: RecreationLocation }) {
-  // The marker's location label identifies the access point; the records
-  // listed below are the trails associated with that point.
-  const locationName = (point.locations?.[0] || "Recreation access point")
-    .replace(/^at\s+/i, "")
-    .trim();
+function RecreationTooltip({ point, onSelectTrail, onSelectLocation, onHoverTrails, onEnter, onLeave }: { point: RecreationLocation; onSelectTrail: (name: string) => void; onSelectLocation: (point: RecreationLocationDetail, trailName?: string) => void; onHoverTrails: (names: string[]) => void; onEnter: () => void; onLeave: () => void }) {
+  const locationName =
+    point.locations?.[0] || "Recreation access point";
 
-  const trailNames = point.trails
+  const pointTrails = point.trails ?? [];
+  const pointActivities = point.activities ?? [];
+  const trailNames = pointTrails
     .map((trail) => trail.name)
     .filter(Boolean);
 
@@ -236,10 +254,10 @@ function RecreationTooltip({ point }: { point: RecreationLocation }) {
         (trailNames.length > 3
           ? ` +${trailNames.length - 3} more`
           : "")
-      : point.activities.join(" · ");
+      : pointActivities.join(" · ");
 
   return (
-    <div className="trail-card">
+    <div className="trail-card" onMouseEnter={onEnter} onMouseLeave={onLeave}>
       <div className="trail-card__header">
         <div className="trail-card__icon">
           <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -254,21 +272,105 @@ function RecreationTooltip({ point }: { point: RecreationLocation }) {
         </div>
 
         <div className="trail-card__heading">
-          <div className="trail-card__eyebrow">TRAILHEAD</div>
-          <div className="trail-card__title">{locationName}</div>
+          <div className="trail-card__eyebrow">
+            RECREATION OPPORTUNITY
+          </div>
+
+          <div className="trail-card__title">
+            {locationName}
+          </div>
         </div>
       </div>
 
-      {summary && (
-        <>
-          <div className="trail-card__divider" />
-          <div className="trail-card__eyebrow trail-card__trails-label">
-            {trailNames.length > 0 ? "TRAILS FROM HERE" : "ACTIVITIES"}
+      <div className="trail-card__divider" />
+
+      <div className="trail-card__description">
+        {pointTrails.length > 0 ? (
+          <div className="trail-card__trail-list">
+            {pointTrails.map((trail, index) => (
+              <button
+                key={`${trail.name}-${index}`}
+                type="button"
+                className="trail-card__trail-link"
+                onMouseEnter={() => onHoverTrails([trail.name])}
+                onMouseLeave={() => onHoverTrails(trailNames)}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onSelectTrail(trail.name);
+                  onSelectLocation(point, trail.name);
+                }}
+                title={`Highlight ${trail.name} on the map`}
+              >
+                <span>{trail.name}</span>
+                <span aria-hidden="true">↗</span>
+              </button>
+            ))}
           </div>
-          <div className="trail-card__description">{summary}</div>
-        </>
-      )}
+        ) : (
+          <span>{summary}</span>
+        )}
+      </div>
+
+      <div className="trail-card__footer">
+        EXPLORE NEW MEXICO
+      </div>
     </div>
+  );
+}
+
+
+function RecreationMarker({ point, onSelectTrail, onSelectLocation, onHoverTrails, tooltipOpen, setActiveTooltipId }: {
+  point: RecreationLocation;
+  onSelectTrail: (name: string) => void;
+  onSelectLocation: (point: RecreationLocationDetail, trailName?: string) => void;
+  onHoverTrails?: (names: string[]) => void;
+  tooltipOpen: boolean;
+  setActiveTooltipId: (id: string | null | ((current: string | null) => string | null)) => void;
+}) {
+  const emitHoverTrails = onHoverTrails ?? (() => undefined);
+  const trailNames = (point.trails ?? []).map((trail) => trail.name).filter(Boolean);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelClose = () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  };
+  const scheduleClose = () => {
+    cancelClose();
+    closeTimer.current = setTimeout(() => {
+      // An older marker's timer must never close a newer marker's tooltip.
+      setActiveTooltipId((current) => current === point.id ? null : current);
+      emitHoverTrails([]);
+    }, 180);
+  };
+  useEffect(() => () => cancelClose(), []);
+  return (
+    <Marker
+      position={[point.lat, point.lng]}
+      icon={makeActivityIcon(point.activities ?? [])}
+      eventHandlers={{
+        mouseover: () => {
+          cancelClose();
+          setActiveTooltipId(point.id);
+          emitHoverTrails(trailNames);
+        },
+        mouseout: scheduleClose,
+        click: () => onSelectLocation(point, trailNames[0]),
+      }}
+    >
+      {tooltipOpen && (
+        <Tooltip direction="top" offset={[0, -20]} opacity={1} permanent interactive className="custom-tooltip">
+          <RecreationTooltip
+            point={point}
+            onSelectTrail={onSelectTrail}
+            onSelectLocation={onSelectLocation}
+            onHoverTrails={emitHoverTrails}
+            onEnter={() => { cancelClose(); emitHoverTrails(trailNames); }}
+            onLeave={scheduleClose}
+          />
+        </Tooltip>
+      )}
+    </Marker>
   );
 }
 
@@ -276,19 +378,29 @@ export default function TrailheadsLayer({
   selectedActivities,
   curatedTrips,
   onSelectTrip,
-  onSelectTrails,
-}: Props) {
+  onSelectTrail,
+  onSelectLocation,
+  onHoverTrails = () => undefined,
+}: Props & { onSelectTrail: (name: string) => void }) {
+  // Keep a single active recreation tooltip across all markers.
+  const [activeTooltipId, setActiveTooltipId] = useState<string | null>(null);
+
   // Curated trails appear whenever Hiking is selected.
   const visibleCuratedTrips = selectedActivities.includes("Hiking")
     ? curatedTrips
     : [];
 
   // USFS access points appear when at least one matching activity is selected.
-  const visibleLocations = locations.filter((point) =>
-    point.activities.some((activity) =>
-      selectedActivities.includes(activity)
-    )
-  );
+  const visibleLocations = locations.filter((point) => {
+    // The expanded trailhead dataset contains many valid trailheads with no
+    // activity relationship in the source export. Previously these bypassed
+    // the activity filter entirely, so they remained visible regardless of
+    // which filters the visitor selected. Treat unclassified trailheads as
+    // Hiking access by default: this is the conservative baseline for a
+    // trailhead, and ensures they participate in the same filter logic.
+    const activities = point.activities?.length ? point.activities : ["Hiking"];
+    return activities.some((activity) => selectedActivities.includes(activity));
+  });
 
   return (
     <>
@@ -315,32 +427,18 @@ export default function TrailheadsLayer({
         </Marker>
       ))}
 
-      {/* USFS recreation access points */}
+      {/* USFS recreation access points. The tooltip stays open while the pointer
+          moves from the marker into its trail links, so those links are clickable. */}
       {visibleLocations.map((point) => (
-        <Marker
+        <RecreationMarker
           key={`usfs-${point.id}`}
-          position={[point.lat, point.lng]}
-          icon={makeActivityIcon(point.activities)}
-          eventHandlers={{
-            click: () => {
-              const profiles = point.trails
-                .map((trail) => trailProfilesByName[trail.name])
-                .filter((profile): profile is TrailProfile => Boolean(profile));
-              if (profiles.length > 0) onSelectTrails(profiles);
-            },
-          }}
-        >
-          <Tooltip
-            direction="top"
-            offset={[0, -20]}
-            opacity={1}
-            sticky={false}
-            permanent={false}
-            className="custom-tooltip"
-          >
-            <RecreationTooltip point={point} />
-          </Tooltip>
-        </Marker>
+          point={point}
+          onSelectTrail={onSelectTrail}
+          onSelectLocation={onSelectLocation}
+          onHoverTrails={onHoverTrails}
+          tooltipOpen={activeTooltipId === point.id}
+          setActiveTooltipId={setActiveTooltipId}
+        />
       ))}
     </>
   );

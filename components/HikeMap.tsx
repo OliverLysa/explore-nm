@@ -18,8 +18,9 @@ import L from "leaflet"
 import { trips, Trip } from "../data/trips"
 
 import ElevationChart from "./ElevationChart"
-import TrailProfilePanel from "./TrailProfilePanel"
-import type { TrailProfile } from "../data/trailProfiles"
+import ForestServiceTrailsLayer from "./ForestServiceTrailsLayer"
+import RecreationDetailPanel, { type RecreationLocationDetail } from "./RecreationDetailPanel"
+
 import TrailheadsLayer, {
   TRAIL_ACTIVITY_OPTIONS,
   ACTIVITY_STYLES,
@@ -44,13 +45,20 @@ export default function HikeMap() {
   const [selectedTrip, setSelectedTrip] =
     useState<Trip | null>(null)
 
-  const [selectedUsfsProfiles, setSelectedUsfsProfiles] =
-    useState<TrailProfile[] | null>(null)
-
-  const [selectedUsfsTrailName, setSelectedUsfsTrailName] =
-    useState<string>("")
-
   const [showRecreation, setShowRecreation] = useState(true)
+
+  // Welcome panel is shown when the map is first opened.
+  const [showWelcome, setShowWelcome] = useState(true)
+
+  const [showForestServiceTrails, setShowForestServiceTrails] = useState(true)
+
+  const [selectedTrailName, setSelectedTrailName] = useState<string | null>(null)
+
+  const [selectedTrailNames, setSelectedTrailNames] = useState<string[]>([])
+
+  const [hoveredTrailNames, setHoveredTrailNames] = useState<string[]>([])
+
+  const [selectedRecreationLocation, setSelectedRecreationLocation] = useState<RecreationLocationDetail | null>(null)
 
   const [showRecreationPanel, setShowRecreationPanel] = useState(false)
 
@@ -74,7 +82,20 @@ const [elevationData, setElevationData] =
       distance: number
       elevation: number
     }[]
-  >([])    
+  >([])
+
+  const handleSelectTrail = (name: string) => {
+    setSelectedTrailName(name)
+    setSelectedTrailNames([name])
+    setSelectedRecreationLocation(null)
+  }
+
+  const handleSelectRecreationLocation = (point: RecreationLocationDetail, trailName?: string) => {
+    setSelectedRecreationLocation(point)
+    const names = (point.trails || []).map((trail) => trail.name).filter(Boolean)
+    setSelectedTrailNames(trailName ? [trailName] : names)
+    setSelectedTrailName(trailName || names[0] || null)
+  }
 
   return (
     <div
@@ -84,6 +105,102 @@ const [elevationData, setElevationData] =
         position: "relative"
       }}
     >
+      {/* First-visit welcome / splash panel */}
+      {showWelcome && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="welcome-title"
+          style={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 3000,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+            background: "rgba(18, 39, 31, 0.34)",
+            backdropFilter: "blur(3px)",
+          }}
+        >
+          <div
+            style={{
+              position: "relative",
+              width: "min(560px, 100%)",
+              maxHeight: "min(88vh, 760px)",
+              overflowY: "auto",
+              padding: "38px 40px 34px",
+              borderRadius: "24px",
+              background: "#fffdf7",
+              color: "#26382f",
+              boxShadow: "0 24px 80px rgba(12, 30, 23, 0.32)",
+              border: "1px solid rgba(255,255,255,0.8)",
+            }}
+          >
+            <div style={{
+              display: "inline-flex", alignItems: "center", gap: "8px",
+              padding: "7px 11px", borderRadius: "999px",
+              background: "#edf2e9", color: "#426b59",
+              fontSize: "11px", fontWeight: 800, letterSpacing: "1.3px",
+              textTransform: "uppercase", marginBottom: "18px"
+            }}>
+              Explore New Mexico
+            </div>
+            <button
+              type="button"
+              aria-label="Close welcome panel"
+              onClick={() => setShowWelcome(false)}
+              style={{
+                position: "absolute", top: "20px", right: "20px",
+                width: "40px", height: "40px", border: 0,
+                borderRadius: "12px", background: "#eef0e9",
+                color: "#315849", fontSize: "24px", cursor: "pointer"
+              }}
+            >×</button>
+            <h1 id="welcome-title" style={{
+              margin: "0 36px 14px 0", color: "#183d32",
+              fontSize: "clamp(28px, 5vw, 38px)", lineHeight: 1.12,
+              fontWeight: 600, letterSpacing: "-1.2px"
+            }}>
+              Find your next outdoor adventure.
+            </h1>
+            <p style={{
+              margin: "0 0 22px", color: "#65736a", fontSize: "16px", lineHeight: 1.65
+            }}>
+              Explore Forest Service recreation opportunities across New Mexico, from trailheads and campgrounds to hiking routes and other places to enjoy the outdoors.
+            </p>
+            <div style={{
+              display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              gap: "12px", margin: "0 0 24px"
+            }}>
+              <div style={{ background: "#f2f4ee", borderRadius: "14px", padding: "15px" }}>
+                <div style={{ color: "#315849", fontWeight: 800, fontSize: "13px", marginBottom: "5px" }}>Explore the map</div>
+                <div style={{ color: "#68766d", fontSize: "13px", lineHeight: 1.5 }}>Browse recreation locations and mapped Forest Service trails.</div>
+              </div>
+              <div style={{ background: "#f2f4ee", borderRadius: "14px", padding: "15px" }}>
+                <div style={{ color: "#315849", fontWeight: 800, fontSize: "13px", marginBottom: "5px" }}>Choose your activity</div>
+                <div style={{ color: "#68766d", fontSize: "13px", lineHeight: 1.5 }}>Use the activity filters to narrow the places shown.</div>
+              </div>
+            </div>
+            <p style={{
+              margin: "0 0 24px", color: "#788178", fontSize: "12px", lineHeight: 1.55
+            }}>
+              Information is compiled from U.S. Forest Service recreation sources and mapped trail data. Conditions and access can change; check the linked official source before setting out.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowWelcome(false)}
+              style={{
+                width: "100%", border: 0, borderRadius: "13px",
+                padding: "15px 20px", background: "#315849", color: "#fffdf7",
+                fontSize: "15px", fontWeight: 750, cursor: "pointer",
+                boxShadow: "0 5px 14px rgba(49,88,73,0.2)"
+              }}
+            >Explore the map</button>
+          </div>
+        </div>
+      )}
+
       {/* Info card */}
       {selectedTrip && (
         <div
@@ -153,17 +270,13 @@ const [elevationData, setElevationData] =
         </div>
       )}
 
-      {selectedUsfsProfiles && selectedUsfsProfiles.length > 0 && (
-        <TrailProfilePanel
-          profiles={selectedUsfsProfiles}
-          selectedName={selectedUsfsTrailName}
-          onSelectName={setSelectedUsfsTrailName}
-          onClose={() => {
-            setSelectedUsfsProfiles(null)
-            setSelectedUsfsTrailName("")
-          }}
-        />
-      )}
+{/* Original-style right-side recreation and trail detail panel */}
+<RecreationDetailPanel
+  location={selectedRecreationLocation}
+  selectedTrailName={selectedTrailName}
+  onSelectTrail={(name) => { setSelectedTrailName(name); setSelectedTrailNames([name]); }}
+  onClose={() => { setSelectedRecreationLocation(null); setSelectedTrailName(null); setSelectedTrailNames([]); }}
+/>
 
 {/* Unified Recreation Opportunities control */}
 <div
@@ -212,6 +325,28 @@ const [elevationData, setElevationData] =
       <span>{showRecreationPanel ? "▲" : "▼"}</span>
     </button>
   </div>
+
+  <label
+    style={{
+      display: "flex",
+      alignItems: "center",
+      gap: "9px",
+      marginTop: "10px",
+      paddingTop: "9px",
+      borderTop: "1px solid #e5e7e3",
+      cursor: "pointer",
+      fontSize: "12px",
+    }}
+  >
+    <input
+      type="checkbox"
+      checked={showForestServiceTrails}
+      onChange={(e) => setShowForestServiceTrails(e.target.checked)}
+      style={{ width: "15px", height: "15px", flexShrink: 0 }}
+    />
+    <span style={{ width: "22px", height: "0", borderTop: "3px solid #527C6A", flexShrink: 0 }} />
+    <span>Forest Service trail routes</span>
+  </label>
 
   {showRecreationPanel && (
     <div style={{ borderTop: "1px solid #e5e7e3", marginTop: "10px", paddingTop: "8px" }}>
@@ -439,10 +574,9 @@ const [elevationData, setElevationData] =
 </div>
 
       <MapContainer
-        center={[33.7, -107.5]}
-
-        zoom={9}
-
+        // Initial extent covers New Mexico rather than opening focused on Gila.
+        bounds={[[31.25, -109.15], [37.05, -103.0]]}
+        boundsOptions={{ padding: [24, 24] }}
         style={{
           height: "100%",
           width: "100%"
@@ -451,22 +585,23 @@ const [elevationData, setElevationData] =
         {/* Basemap */}
         <MaptoolkitBasemap showTopo={true} />
 
+        {/* Forest Service trail geometry is independent of site matching. */}
+        {showForestServiceTrails && (
+          <ForestServiceTrailsLayer
+            selectedTrailNames={[...new Set([...selectedTrailNames, ...hoveredTrailNames])]}
+            onSelectTrail={handleSelectTrail}
+          />
+        )}
+
         {/* Unified recreation opportunities: curated trails and USFS access points */}
         {showRecreation && (
           <TrailheadsLayer
             selectedActivities={selectedActivities}
             curatedTrips={trips}
-            onSelectTrip={(trip) => {
-              setSelectedUsfsProfiles(null)
-              setSelectedUsfsTrailName("")
-              setSelectedTrip(trip)
-            }}
-            onSelectTrails={(profiles) => {
-              setSelectedTrip(null)
-              setElevationData([])
-              setSelectedUsfsProfiles(profiles)
-              setSelectedUsfsTrailName(profiles[0]?.name ?? "")
-            }}
+            onSelectTrip={setSelectedTrip}
+            onSelectTrail={(name) => { setSelectedTrailName(name); setSelectedTrailNames([name]); }}
+            onSelectLocation={handleSelectRecreationLocation}
+            onHoverTrails={setHoveredTrailNames}
           />
         )}
 

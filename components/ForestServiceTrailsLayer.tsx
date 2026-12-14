@@ -1,28 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { GeoJSON } from "react-leaflet";
 import L from "leaflet";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 
 type TrailProperties = {
-  trail_cn: string;
-  trail_name: string;
-  trail_no: string;
-  admin_org: string;
-  managing_org: string;
-  trail_type: string;
-  segment_count: number;
-  website_reference: boolean;
+  trail_cn?: string;
+  trail_name?: string;
+  trail_no?: string;
+  admin_org?: string;
+  managing_org?: string;
+  trail_type?: string;
+  segment_count?: number;
+  website_reference?: boolean;
 };
+
 type TrailFeature = Feature<Geometry, TrailProperties>;
 type TrailCollection = FeatureCollection<Geometry, TrailProperties>;
+
 type Props = {
   selectedTrailNames: string[];
   onSelectTrail: (name: string) => void;
 };
 
-const normalise = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const normalise = (value: string) =>
+  value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 function trailNumber(value: string): string | null {
   const match = value.match(/(?:#|\btrail\s*\(?)([a-z]?\d+[a-z]?)\)?\s*$/i);
@@ -44,23 +47,47 @@ function matchesTrail(selectedName: string, feature: TrailProperties): boolean {
   const featureBase = baseTrailName(feature.trail_name || "");
   const selectedNo = trailNumber(selectedName);
   const featureNo = String(feature.trail_no || "").toLowerCase().trim();
+
   if (!selectedBase || !featureBase) return false;
-  // Require the name as well as the number when a number is available. This avoids
-  // highlighting an unrelated trail that happens to share a trail number.
   if (selectedNo && featureNo && selectedNo !== featureNo) return false;
+
   return selectedBase === featureBase;
 }
 
-export default function ForestServiceTrailsLayer({ selectedTrailNames, onSelectTrail }: Props) {
+/**
+ * Give each feature a hover key that does not depend exclusively on trail_cn.
+ * Some source features have no trail_cn, but should still be interactive.
+ */
+function getTrailKey(feature: TrailFeature): string {
+  const props = feature.properties ?? {};
+
+  if (props.trail_cn) return `cn:${String(props.trail_cn)}`;
+  if (feature.id !== undefined && feature.id !== null) {
+    return `id:${String(feature.id)}`;
+  }
+
+  const name = normalise(props.trail_name || "");
+  const number = String(props.trail_no || "").toLowerCase().trim();
+
+  return `name:${name}|number:${number}`;
+}
+
+export default function ForestServiceTrailsLayer({
+  selectedTrailNames,
+  onSelectTrail,
+}: Props) {
   const [data, setData] = useState<TrailCollection | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [hoveredTrailCN, setHoveredTrailCN] = useState<string | null>(null);
+  const [hoveredTrailKey, setHoveredTrailKey] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
+
     fetch("/data/usfs_trails_web.geojson", { signal: controller.signal })
       .then((response) => {
-        if (!response.ok) throw new Error(`Trail data request failed: ${response.status}`);
+        if (!response.ok) {
+          throw new Error(`Trail data request failed: ${response.status}`);
+        }
         return response.json() as Promise<TrailCollection>;
       })
       .then(setData)
@@ -69,58 +96,87 @@ export default function ForestServiceTrailsLayer({ selectedTrailNames, onSelectT
         setLoadError(true);
         console.error("Could not load Forest Service trail geometry", error);
       });
+
     return () => controller.abort();
   }, []);
 
-  const style = useCallback((feature?: TrailFeature) => {
-    const props = feature?.properties;
-    const selected = Boolean(props && selectedTrailNames.some((name) => matchesTrail(name, props)));
-    const hovered = Boolean(props?.trail_cn && String(props.trail_cn) === hoveredTrailCN);
-    return {
-      color: selected ? "#D96B3B" : hovered ? "#E8A34D" : "#527C6A",
-      weight: selected ? 6 : hovered ? 5 : 2.4,
-      opacity: selected || hovered ? 1 : 0.82,
+  // This layer draws the trail but deliberately does not receive pointer events.
+  const visibleStyle = useCallback(
+    (feature?: TrailFeature) => {
+      const props = feature?.properties;
+      const selected = Boolean(
+        props &&
+          selectedTrailNames.some((name) => matchesTrail(name, props))
+      );
+      const hovered = Boolean(
+        feature && getTrailKey(feature) === hoveredTrailKey
+      );
+
+      return {
+        color: selected ? "#D96B3B" : hovered ? "#E8A34D" : "#527C6A",
+        weight: selected ? 6 : hovered ? 5 : 2.4,
+        opacity: selected || hovered ? 1 : 0.82,
+        lineCap: "round" as const,
+        lineJoin: "round" as const,
+        interactive: false,
+        bubblingMouseEvents: false,
+      };
+    },
+    [selectedTrailNames, hoveredTrailKey]
+  );
+
+  // A separate, wider stroke is the only interactive layer. A small non-zero
+  // opacity keeps the SVG stroke targetable by Leaflet across browsers.
+  const hitStyle = useCallback(
+    () => ({
+      color: "#527C6A",
+      weight: 18,
+      opacity: 0.01,
+      fill: false,
       lineCap: "round" as const,
       lineJoin: "round" as const,
       interactive: true,
       bubblingMouseEvents: false,
-    };
-  }, [selectedTrailNames, hoveredTrailCN]);
+    }),
+    []
+  );
 
-  // A separate transparent-but-detectable stroke sits over each route. Its 16px
-  // width makes hover and click practical without changing the visible line width.
-  const hitStyle = useMemo(() => ({
-    color: "#527C6A",
-    weight: 16,
-    opacity: 0.001,
-    fill: false,
-    lineCap: "round" as const,
-    lineJoin: "round" as const,
-    interactive: true,
-  }), []);
+  const onEachHitFeature = useCallback(
+    (feature: TrailFeature, layer: L.Layer) => {
+      const name = feature.properties?.trail_name || "Unnamed trail";
+      const trailKey = getTrailKey(feature);
 
-  const onEachTrailFeature = useCallback((feature: TrailFeature, layer: L.Layer) => {
-    const name = feature.properties?.trail_name || "Unnamed trail";
-    const trailCN = String(feature.properties?.trail_cn ?? "");
-    layer.on({
-      mouseover: () => {
-        if (trailCN) setHoveredTrailCN(trailCN);
-      },
-      mouseout: () => {
-        setHoveredTrailCN((current) => current === trailCN ? null : current);
-      },
-      click: (event: L.LeafletMouseEvent) => {
-        L.DomEvent.stopPropagation(event);
-        onSelectTrail(name);
-      },
-    });
-  }, [onSelectTrail]);
+      layer.on({
+        mouseover: () => {
+          setHoveredTrailKey(trailKey);
+        },
+        mouseout: () => {
+          setHoveredTrailKey((current) =>
+            current === trailKey ? null : current
+          );
+        },
+        click: (event: L.LeafletMouseEvent) => {
+          L.DomEvent.stopPropagation(event);
+          onSelectTrail(name);
+        },
+      });
+    },
+    [onSelectTrail]
+  );
 
   if (loadError || !data) return null;
+
   return (
     <>
-      <GeoJSON data={data} style={style} onEachFeature={onEachTrailFeature} />
-      <GeoJSON data={data} style={hitStyle} onEachFeature={onEachTrailFeature} />
+      {/* Visible geometry: styling only, with no competing pointer handlers. */}
+      <GeoJSON data={data} style={visibleStyle} />
+
+      {/* Wider transparent geometry: owns hover and click for every trail. */}
+      <GeoJSON
+        data={data}
+        style={hitStyle}
+        onEachFeature={onEachHitFeature}
+      />
     </>
   );
 }

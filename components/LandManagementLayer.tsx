@@ -112,6 +112,9 @@ export default function LandManagementLayer({
         opacity: 0,
         fillOpacity: 0,
         weight: 0,
+        // Invisible polygons must not intercept pointer events intended for
+        // Forest Service trail lines underneath them.
+        interactive: false,
       };
     }
 
@@ -122,6 +125,9 @@ export default function LandManagementLayer({
       fillColor: option.color,
       fill: true,
       fillOpacity: 0.3,
+      // This overlay is visual only; it has no click/hover interactions.
+      // Keep it from blocking trail hit-testing even when visible.
+      interactive: false,
     };
   }
 

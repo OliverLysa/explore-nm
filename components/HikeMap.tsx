@@ -185,7 +185,7 @@ const [elevationData, setElevationData] =
             <p style={{
               margin: "0 0 24px", color: "#788178", fontSize: "12px", lineHeight: 1.55
             }}>
-              Information is compiled from U.S. Forest Service recreation sources and mapped trail data. Conditions and access can change; check the linked official source before setting out.
+              This site is still under development. Information is compiled from publicly available data, including mapped trail data, and may be incomplete or outdated. Conditions and access can change; check official sources before setting out.
             </p>
             <button
               type="button"

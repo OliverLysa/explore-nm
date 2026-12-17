@@ -19,9 +19,17 @@ type TrailProperties = {
 type TrailFeature = Feature<Geometry, TrailProperties>;
 type TrailCollection = FeatureCollection<Geometry, TrailProperties>;
 
+export type SelectedForestServiceTrail = {
+  name: string;
+  number: string | null;
+  forest: string | null;
+  trailCN: string | null;
+};
+
 type Props = {
   selectedTrailNames: string[];
-  onSelectTrail: (name: string) => void;
+  selectedTrailCN: string | null;
+  onSelectTrail: (trail: SelectedForestServiceTrail) => void;
 };
 
 const normalise = (value: string) =>
@@ -74,6 +82,7 @@ function getTrailKey(feature: TrailFeature): string {
 
 export default function ForestServiceTrailsLayer({
   selectedTrailNames,
+  selectedTrailCN,
   onSelectTrail,
 }: Props) {
   const [data, setData] = useState<TrailCollection | null>(null);
@@ -104,10 +113,11 @@ export default function ForestServiceTrailsLayer({
   const visibleStyle = useCallback(
     (feature?: TrailFeature) => {
       const props = feature?.properties;
-      const selected = Boolean(
-        props &&
-          selectedTrailNames.some((name) => matchesTrail(name, props))
-      );
+      const selected = selectedTrailCN
+        ? String(props?.trail_cn || "") === selectedTrailCN
+        : Boolean(
+            props && selectedTrailNames.some((name) => matchesTrail(name, props))
+          );
       const hovered = Boolean(
         feature && getTrailKey(feature) === hoveredTrailKey
       );
@@ -122,7 +132,7 @@ export default function ForestServiceTrailsLayer({
         bubblingMouseEvents: false,
       };
     },
-    [selectedTrailNames, hoveredTrailKey]
+    [selectedTrailNames, selectedTrailCN, hoveredTrailKey]
   );
 
   // A separate, wider stroke is the only interactive layer. A small non-zero
@@ -143,7 +153,9 @@ export default function ForestServiceTrailsLayer({
 
   const onEachHitFeature = useCallback(
     (feature: TrailFeature, layer: L.Layer) => {
-      const name = feature.properties?.trail_name || "Unnamed trail";
+      const props = feature.properties ?? {};
+      const name = props.trail_name || "Unnamed trail";
+      const number = String(props.trail_no || "").trim() || null;
       const trailKey = getTrailKey(feature);
 
       layer.on({
@@ -157,7 +169,12 @@ export default function ForestServiceTrailsLayer({
         },
         click: (event: L.LeafletMouseEvent) => {
           L.DomEvent.stopPropagation(event);
-          onSelectTrail(name);
+          onSelectTrail({
+            name,
+            number,
+            forest: null,
+            trailCN: props.trail_cn || null,
+          });
         },
       });
     },

@@ -18,7 +18,7 @@ import L from "leaflet"
 import { trips, Trip } from "../data/trips"
 
 import ElevationChart from "./ElevationChart"
-import ForestServiceTrailsLayer from "./ForestServiceTrailsLayer"
+import ForestServiceTrailsLayer, { type SelectedForestServiceTrail } from "./ForestServiceTrailsLayer"
 import RecreationDetailPanel, { type RecreationLocationDetail } from "./RecreationDetailPanel"
 
 import TrailheadsLayer, {
@@ -53,6 +53,9 @@ export default function HikeMap() {
   const [showForestServiceTrails, setShowForestServiceTrails] = useState(true)
 
   const [selectedTrailName, setSelectedTrailName] = useState<string | null>(null)
+  const [selectedTrailNumber, setSelectedTrailNumber] = useState<string | null>(null)
+  const [selectedTrailCN, setSelectedTrailCN] = useState<string | null>(null)
+  const [selectedTrailForest, setSelectedTrailForest] = useState<string | null>(null)
 
   const [selectedTrailNames, setSelectedTrailNames] = useState<string[]>([])
 
@@ -84,17 +87,25 @@ const [elevationData, setElevationData] =
     }[]
   >([])
 
-  const handleSelectTrail = (name: string) => {
-    setSelectedTrailName(name)
-    setSelectedTrailNames([name])
+  const handleSelectTrail = (trail: SelectedForestServiceTrail) => {
+    const fullName = `${trail.name}${trail.number ? ` Trail #${trail.number.replace(/^#/, "")}` : ""}`;
+    setSelectedTrailName(fullName)
+    setSelectedTrailNumber(trail.number)
+    setSelectedTrailCN(trail.trailCN)
+    setSelectedTrailForest(trail.forest)
+    setSelectedTrailNames([fullName])
     setSelectedRecreationLocation(null)
   }
 
   const handleSelectRecreationLocation = (point: RecreationLocationDetail, trailName?: string) => {
     setSelectedRecreationLocation(point)
     const names = (point.trails || []).map((trail) => trail.name).filter(Boolean)
+    const activeName = trailName || names[0] || null
     setSelectedTrailNames(trailName ? [trailName] : names)
-    setSelectedTrailName(trailName || names[0] || null)
+    setSelectedTrailName(activeName)
+    setSelectedTrailNumber(activeName?.match(/#\s*([A-Z]?\d+[A-Z]?)/i)?.[1] || null)
+    setSelectedTrailCN(null)
+    setSelectedTrailForest(point.forest || null)
   }
 
   return (
@@ -274,8 +285,23 @@ const [elevationData, setElevationData] =
 <RecreationDetailPanel
   location={selectedRecreationLocation}
   selectedTrailName={selectedTrailName}
-  onSelectTrail={(name) => { setSelectedTrailName(name); setSelectedTrailNames([name]); }}
-  onClose={() => { setSelectedRecreationLocation(null); setSelectedTrailName(null); setSelectedTrailNames([]); }}
+  selectedTrailNumber={selectedTrailNumber}
+  selectedTrailForest={selectedTrailForest}
+  onSelectTrail={(name) => {
+    setSelectedTrailName(name);
+    setSelectedTrailNumber(name.match(/#\s*([A-Z]?\d+[A-Z]?)/i)?.[1] || null);
+    setSelectedTrailCN(null);
+    setSelectedTrailForest(selectedRecreationLocation?.forest || null);
+    setSelectedTrailNames([name]);
+  }}
+  onClose={() => {
+    setSelectedRecreationLocation(null);
+    setSelectedTrailName(null);
+    setSelectedTrailNumber(null);
+    setSelectedTrailCN(null);
+    setSelectedTrailForest(null);
+    setSelectedTrailNames([]);
+  }}
 />
 
 {/* Unified Recreation Opportunities control */}
@@ -589,6 +615,7 @@ const [elevationData, setElevationData] =
         {showForestServiceTrails && (
           <ForestServiceTrailsLayer
             selectedTrailNames={[...new Set([...selectedTrailNames, ...hoveredTrailNames])]}
+            selectedTrailCN={selectedTrailCN}
             onSelectTrail={handleSelectTrail}
           />
         )}
@@ -599,7 +626,13 @@ const [elevationData, setElevationData] =
             selectedActivities={selectedActivities}
             curatedTrips={trips}
             onSelectTrip={setSelectedTrip}
-            onSelectTrail={(name) => { setSelectedTrailName(name); setSelectedTrailNames([name]); }}
+            onSelectTrail={(name) => {
+              setSelectedTrailName(name);
+              setSelectedTrailNumber(name.match(/#\s*([A-Z]?\d+[A-Z]?)/i)?.[1] || null);
+              setSelectedTrailCN(null);
+              setSelectedTrailForest(null);
+              setSelectedTrailNames([name]);
+            }}
             onSelectLocation={handleSelectRecreationLocation}
             onHoverTrails={setHoveredTrailNames}
           />

@@ -29,17 +29,44 @@ export type RecreationLocationDetail = {
 type Props = {
   location: RecreationLocationDetail | null;
   selectedTrailName: string | null;
+  selectedTrailNumber: string | null;
+  selectedTrailForest: string | null;
   onSelectTrail: (name: string) => void;
   onClose: () => void;
 };
 
 const allDetails = trailDetails as TrailDetail[];
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-const findTrail = (name: string | null): TrailDetail | null => {
+const baseTrailName = (s: string) => norm(s)
+  .replace(/\btrailhead\b/g, " ")
+  .replace(/\btrail\b/g, " ")
+  .replace(/\b[a-z]?\d+[a-z]?\b/g, " ")
+  .replace(/\s+/g, " ")
+  .trim();
+
+const findTrail = (
+  name: string | null,
+  trailNumber: string | null,
+  forest: string | null,
+): TrailDetail | null => {
   if (!name) return null;
-  const key = norm(name);
-  return allDetails.find((d) => d.title && norm(d.title) === key) ??
-    allDetails.find((d) => d.title && (norm(d.title).includes(key) || key.includes(norm(d.title)))) ?? null;
+  const key = baseTrailName(name);
+  if (!key) return null;
+
+  // Never use partial-title matching: it can return a trail from another forest.
+  const candidates = allDetails.filter((detail) =>
+    detail.title && baseTrailName(detail.title) === key
+  );
+  const withNumber = trailNumber
+    ? candidates.filter((detail) => String(detail.trail_number || "").replace(/^#/, "").toLowerCase() === trailNumber.replace(/^#/, "").toLowerCase())
+    : candidates;
+  const withForest = forest
+    ? withNumber.filter((detail) => norm(detail.forest || "") === norm(forest))
+    : withNumber;
+
+  // If the supplied identifiers do not identify exactly one record, show no
+  // scraped detail rather than silently displaying another trail's information.
+  return withForest.length === 1 ? withForest[0] : null;
 };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -50,11 +77,13 @@ function Field({ label, value }: { label: string; value?: string | null }) {
   return <div className="recreation-panel__field"><div className="recreation-panel__label">{label}</div><div className="recreation-panel__value">{value}</div></div>;
 }
 
-export default function RecreationDetailPanel({ location, selectedTrailName, onSelectTrail, onClose }: Props) {
+export default function RecreationDetailPanel({ location, selectedTrailName, selectedTrailNumber, selectedTrailForest, onSelectTrail, onClose }: Props) {
   if (!location && !selectedTrailName) return null;
   const trails = location?.trails ?? [];
   const activeName = selectedTrailName || trails[0]?.name || null;
-  const detail = findTrail(activeName);
+  const activeNumber = selectedTrailNumber || activeName?.match(/#\s*([A-Z]?\d+[A-Z]?)/i)?.[1] || null;
+  const activeForest = selectedTrailForest || location?.forest || null;
+  const detail = findTrail(activeName, activeNumber, activeForest);
   const locationTitle = location?.site_name || location?.locations?.[0]?.replace(/^at\s+/i, "") || "Forest Service recreation location";
   const title = detail?.title || activeName || locationTitle;
   const forest = detail?.forest || location?.forest || "US Forest Service";

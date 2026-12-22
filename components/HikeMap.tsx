@@ -287,6 +287,7 @@ const [elevationData, setElevationData] =
   selectedTrailName={selectedTrailName}
   selectedTrailNumber={selectedTrailNumber}
   selectedTrailForest={selectedTrailForest}
+  selectedTrailCN={selectedTrailCN}
   onSelectTrail={(name) => {
     setSelectedTrailName(name);
     setSelectedTrailNumber(name.match(/#\s*([A-Z]?\d+[A-Z]?)/i)?.[1] || null);

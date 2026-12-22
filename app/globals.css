@@ -325,3 +325,177 @@ body {
   .recreation-panel__subheading { font-size: 15px; }
   .recreation-panel__value { font-size: 16px; }
 }
+
+
+/* Trail statistics, Forest Service recreation icons, and elevation profile. */
+.recreation-panel__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 9px;
+}
+.recreation-panel__stat {
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid #e2e6df;
+  border-radius: 12px;
+  background: #f7f8f4;
+}
+.recreation-panel__stat strong {
+  display: block;
+  color: #183d32;
+  font-size: 18px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+.recreation-panel__stat span {
+  display: block;
+  margin-top: 5px;
+  color: #68766d;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.recreation-panel__activities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 14px;
+  margin-top: 13px;
+}
+.recreation-panel__activity {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #315849;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.recreation-panel__activity img {
+  display: block;
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+.recreation-panel__activity-fallback {
+  display: inline-flex;
+  width: 25px;
+  height: 25px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  background: #183d32;
+  color: white;
+  font-size: 12px;
+}
+.recreation-elevation {
+  width: 100%;
+}
+.recreation-elevation__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 8px;
+}
+.recreation-elevation__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  color: #68766d;
+  font-size: 12px;
+}
+.recreation-elevation__summary strong {
+  color: #183d32;
+  font-size: 14px;
+}
+.recreation-elevation__toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 3px;
+  border: 1px solid #dce2da;
+  border-radius: 9px;
+  background: #f5f7f2;
+}
+.recreation-elevation__toggle button {
+  min-width: 35px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #53665a;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.recreation-elevation__toggle button.is-active {
+  background: #315849;
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.12);
+}
+.recreation-elevation__axis-title {
+  margin: 9px 0 0 2px;
+  color: #68766d;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.recreation-elevation-chart {
+  width: 100%;
+  height: 215px;
+  margin-top: 2px;
+  overflow: visible;
+}
+.recreation-elevation__distance-title {
+  margin: -1px 0 0;
+  color: #68766d;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+}
+.recreation-panel__profile-note {
+  padding: 12px 0;
+  color: #68766d;
+  font-size: 13px;
+}
+.recreation-panel__profile-credit {
+  margin-top: 7px;
+  color: #899188;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+
+/* Elevation summary cards mirror the Trail statistics cards. */
+.recreation-elevation__summary-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.recreation-elevation__summary-cards .recreation-panel__stat {
+  padding: 10px 12px;
+}
+.recreation-elevation__summary-cards .recreation-panel__stat strong {
+  font-size: 17px;
+}
+.recreation-elevation__summary-cards .recreation-panel__stat span {
+  font-size: 11px;
+}
+.recreation-elevation__toolbar {
+  align-items: center;
+}
+@media (max-width: 430px) {
+  .recreation-elevation__toolbar {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .recreation-elevation__summary-cards {
+    gap: 6px;
+  }
+  .recreation-elevation__summary-cards .recreation-panel__stat {
+    padding: 9px 8px;
+  }
+  .recreation-elevation__summary-cards .recreation-panel__stat strong {
+    font-size: 15px;
+  }
+}

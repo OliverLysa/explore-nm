@@ -14,8 +14,47 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Explore New Mexico",
-  description: "Hiking routes in New Mexico and more",
+  metadataBase: new URL("https://explore-nm.com"),
+
+  title: {
+    default: "Explore New Mexico | Hiking Trails & Maps",
+    template: "%s | Explore New Mexico",
+  },
+
+  description:
+    "Discover hiking trails across New Mexico with an interactive map, detailed trail information, hiking routes and elevation profiles.",
+
+  applicationName: "Explore New Mexico",
+
+  alternates: {
+    canonical: "/",
+  },
+
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "https://explore-nm.com/",
+    siteName: "Explore New Mexico",
+    title: "Explore New Mexico | Hiking Trails & Interactive Map",
+    description:
+      "Discover hiking trails across New Mexico. Explore routes, trail information and elevation profiles using our interactive map.",
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title: "Explore New Mexico | Hiking Trails & Interactive Map",
+    description:
+      "Discover hiking trails across New Mexico using our interactive hiking map.",
+  },
+
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+    },
+  },
 };
 
 export default function RootLayout({

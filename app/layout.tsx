@@ -46,14 +46,14 @@ export default function RootLayout({
 
         {/* Google Analytics 4 */}
         <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-18PE0V2524"
+          src="https://www.googletagmanager.com/gtag/js?id=G-JJ8XDJ096R"
           strategy="afterInteractive"
         />
         <Script id="google-analytics-4" strategy="afterInteractive">
           {`window.dataLayer = window.dataLayer || [];
           function gtag(){window.dataLayer.push(arguments);}
           gtag('js', new Date());
-          gtag('config', 'G-18PE0V2524');`}
+          gtag('config', 'G-JJ8XDJ096R');`}
         </Script>
 
         {children}
